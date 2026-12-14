@@ -1,15 +1,17 @@
 package gchain_test
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/serious-snow/gchain"
 )
 
 var (
-	benchmarkSliceSink  []int
-	benchmarkMapSink    map[int]int
-	benchmarkGroupsSink map[int][]int
+	benchmarkSliceSink   []int
+	benchmarkMapSink     map[int]int
+	benchmarkGroupsSink  map[int][]int
+	benchmarkWindowsSink [][]int
 )
 
 func BenchmarkChainToSliceFromSlice(b *testing.B) {
@@ -69,6 +71,53 @@ func BenchmarkGroupByToMap(b *testing.B) {
 				return value % 16
 			}).
 			ToMap()
+	}
+}
+
+func BenchmarkKeyedSum(b *testing.B) {
+	values := benchmarkInts(1024)
+	key := func(n int) int { return n % 16 }
+	sum := func(acc, n int) int { return acc + n }
+
+	b.Run("ReduceBy", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			benchmarkMapSink = gchain.From(values).ReduceBy(key, func() int { return 0 }, sum)
+		}
+	})
+	b.Run("GroupByMapValues", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			benchmarkMapSink = gchain.From(values).GroupBy(key).
+				MapValues(func(group []int) int {
+					return gchain.From(group).Reduce(0, sum)
+				}).ToMap()
+		}
+	})
+}
+
+func BenchmarkWindow(b *testing.B) {
+	values := benchmarkInts(4096)
+	source := gchain.From(values)
+	unknown := gchain.FromSeq(slices.Values(values))
+
+	for _, tc := range []struct {
+		name   string
+		chunks gchain.Chunks[int]
+	}{
+		{"Chunk", source.Chunk(128)},
+		{"Adjacent", source.Window(128, 128)},
+		{"Gapped", source.Window(128, 192)},
+		{"Overlapping", source.Window(128, 64)},
+		{"FromSeq", unknown.Window(128, 128)},
+		{"TakeOne", source.Window(128, 128).Take(1)},
+	} {
+		b.Run(tc.name, func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				benchmarkWindowsSink = tc.chunks.ToSlice()
+			}
+		})
 	}
 }
 

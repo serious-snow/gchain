@@ -1,8 +1,10 @@
+GOLANGCI_LINT := mise x golangci-lint@2.15.0 -- golangci-lint
+
 .PHONY: lint
 # 代码检查
 lint:
-	mise x golangci-lint@2.13.0 -- golangci-lint run -c .golangci.yml --allow-parallel-runners --timeout=10m
+	$(GOLANGCI_LINT) run -c .golangci.yml --allow-parallel-runners --timeout=10m
 .PHONY: fmt
 # 代码检查
 fmt:
-	mise x golangci-lint@2.13.0 -- golangci-lint fmt -v -c .golangci.yml
+	$(GOLANGCI_LINT) fmt -v -c .golangci.yml

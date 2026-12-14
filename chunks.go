@@ -2,7 +2,7 @@ package gchain
 
 import "iter"
 
-// Chunks 表示 Chunk 产生的 deferred chunk sequence。
+// Chunks 表示 Chunk、ChunkBy 或 Window 产生的 deferred chunk sequence。
 //
 // Chunks 用独立类型承载 []T sequence，避免 Chain[T] 的方法递归实例化 Chain[[]T]。
 type Chunks[T any] struct {

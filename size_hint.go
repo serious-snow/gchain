@@ -90,6 +90,17 @@ func (h sizeHint) chunk(size int) sizeHint {
 	}
 }
 
+func (h sizeHint) window(size, step int) sizeHint {
+	if h.kind == sizeHintUnknown {
+		return h
+	}
+	if h.count < size {
+		return exactSizeHint(0)
+	}
+	h.count = 1 + (h.count-size)/step
+	return h
+}
+
 func (h sizeHint) concat(other sizeHint) sizeHint {
 	if h.kind == sizeHintUnknown || other.kind == sizeHintUnknown {
 		return sizeHint{}
